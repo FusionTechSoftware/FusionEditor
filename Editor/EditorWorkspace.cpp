@@ -183,7 +183,7 @@ void EditorWorkspace::CreateGeometryData(Shader* BoundShader, const std::vector<
 
 	NewGeometryData.GeometryTextureFormat.DiffuseID			= TextureID;
 	NewGeometryData.GeometryTextureFormat.DiffuseTexture	= TextureName;
-	NewGeometryData.GeometryBoundingBox						= this->BoundCreationSystem.GenerateNewBounds(EditorUtilites::GroupVector3(Vertices), Translation);
+	NewGeometryData.GeometryBoundingBox						= this->BoundCreationSystem.GenerateNewBounds(EditorUtilites::GroupVector3(NewGeometryData.Vertices), Translation);
 	NewGeometryData.IsGeometryInWorldPosition				= true;
 
 	this->SetGeometryData(BoundShader, NewGeometryData);
@@ -193,7 +193,12 @@ void EditorWorkspace::DrawGeometryScene(Shader* DrawableShader, const glm::mat4&
 {
 	for (int Index = 0; Index < this->DrawableGeometry.size(); Index++)
 	{
-		this->DrawableGeometry[Index].GeometryBoundingBox = this->BoundCreationSystem.UpdateBounds(this->DrawableGeometry[Index].Translation,this->DrawableGeometry[Index].GeometryBoundingBox);
+		this->BoundDrawingSystem.UpdateGeometryMatrixIndexed(
+			this->DrawableGeometry[Index].TranslationMatrix,
+			this->DrawableGeometry[Index].RotationMatrix,
+			this->DrawableGeometry[Index].ScaleMatrix,
+			Index
+		);
 
 		glBindVertexArray(this->DrawableGeometry[Index].VertexArray);
 	

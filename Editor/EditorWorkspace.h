@@ -37,6 +37,7 @@ struct GeometryData
 	std::vector<float>			OriginalVertices;
 	std::vector<unsigned int>	Indices;
 	BoundingBox					GeometryBoundingBox;
+	BoundingBox					WorldBoundingBox;
 	TextureFileFormat			GeometryTextureFormat;
 	GeometryShapeType			GeometryShapeFormat;
 	ExternalData				GeometryExternalFormat;

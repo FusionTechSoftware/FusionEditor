@@ -25,23 +25,16 @@ bool EditorUtilites::DoesRayIntersectTriangle(const glm::vec3& RayOrigin, const 
 	return Triangle > Epsilon;
 }
 
-bool EditorUtilites::RayIntersectsAABB(
-	const glm::vec3& Origin,
-	const glm::vec3& Direction,
-	const glm::vec3& Min,
-	const glm::vec3& Max,
-	float& Distance)
+bool EditorUtilites::RayIntersectsAABB(const glm::vec3& Origin, const glm::vec3& Direction, const glm::vec3& Minimum, const glm::vec3& Maximum,float& Distance)
 {
-	float tMin = 0.0f;
-	float tMax = FLT_MAX;
+	float TMin = 0.0f;
+	float TMax = FLT_MAX;
 
-	for (int Axis = 0; Axis < 3; ++Axis)
+	for (int Axis = 0; Axis < 3; Axis++)
 	{
 		if (std::abs(Direction[Axis]) < 0.000001f)
 		{
-			// Ray is parallel to this axis.
-			if (Origin[Axis] < Min[Axis] ||
-				Origin[Axis] > Max[Axis])
+			if (Origin[Axis] < Minimum[Axis] || Origin[Axis] > Maximum[Axis])
 			{
 				return false;
 			}
@@ -50,24 +43,24 @@ bool EditorUtilites::RayIntersectsAABB(
 		}
 
 		float InvDirection = 1.0f / Direction[Axis];
+		float T1 = (Minimum[Axis] - Origin[Axis]) * InvDirection;
+		float T2 = (Maximum[Axis] - Origin[Axis]) * InvDirection;
 
-		float t1 =
-			(Min[Axis] - Origin[Axis]) * InvDirection;
+		if (T1 > T2)
+		{
+			std::swap(T1, T2);
+		}
 
-		float t2 =
-			(Max[Axis] - Origin[Axis]) * InvDirection;
+		TMin = std::max(TMin, T1);
+		TMax = std::min(TMax, T2);
 
-		if (t1 > t2)
-			std::swap(t1, t2);
-
-		tMin = std::max(tMin, t1);
-		tMax = std::min(tMax, t2);
-
-		if (tMin > tMax)
+		if (TMin > TMax)
+		{
 			return false;
+		}
 	}
 
-	Distance = tMin;
+	Distance = TMin;
 	return true;
 }
 
@@ -310,26 +303,3 @@ glm::vec3 EditorUtilites::GetRayFromMouse(const glm::mat4& Projection, const glm
 	return RayWorld;
 #endif
 }
-
-
-//glm::vec3 EditorUtilites::GetRayFromMouse(
-//	const glm::mat4& projection,
-//	const glm::mat4& view,
-//	double mouseX,
-//	double mouseY,
-//	int width,
-//	int height)
-//{
-//	float x = (2.0f * mouseX) / width - 1.0f;
-//	float y = 1.0f - (2.0f * mouseY) / height;
-//
-//	glm::vec4 rayClip = glm::vec4(x, y, -1.0f, 1.0f);
-//
-//	glm::vec4 rayEye = glm::inverse(projection) * rayClip;
-//	rayEye = glm::vec4(rayEye.x, rayEye.y, -1.0f, 0.0f);
-//
-//	glm::vec3 rayWorld =
-//		glm::normalize(glm::vec3(glm::inverse(view) * rayEye));
-//
-//	return rayWorld;
-//}

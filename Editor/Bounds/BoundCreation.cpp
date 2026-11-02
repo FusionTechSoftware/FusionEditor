@@ -25,9 +25,8 @@ BoundingBox BoundsSystem::GenerateNewBounds(const std::vector<glm::vec3>& Vertic
 
 BoundingBox BoundsSystem::UpdateBounds(const glm::vec3& NewModelPosition, BoundingBox NewBoundingBox)
 {
-	NewBoundingBox.MaximumBounds += this->StartModelPosition - NewModelPosition;
-	NewBoundingBox.MinimumBounds += this->StartModelPosition - NewModelPosition;
+	NewBoundingBox.MaximumBounds +=  NewModelPosition;
+	NewBoundingBox.MinimumBounds += NewModelPosition;
 
-	this->StartModelPosition = NewModelPosition;
 	return NewBoundingBox;
 }

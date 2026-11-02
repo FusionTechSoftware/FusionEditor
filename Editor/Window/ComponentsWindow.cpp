@@ -427,7 +427,7 @@ void ComponentsWindowRenderHandler::SpawnCubeInstance(Camera* EngineCamera,Shade
 
 	// + glm::normalize(EngineCamera->Orientation) * SpawnDistance;
 	float SpawnDistance		= 50.0f;
-	glm::vec3 Translation	= EngineCamera->ReturnCameraPosition();
+	glm::vec3 Translation	= EngineCamera->ReturnCameraPosition() + glm::normalize(EngineCamera->Orientation) * SpawnDistance;;
 	glm::quat Rotation		= glm::quat(0.0f, 0.0f, 0.0f, 1.0f);
 	glm::vec3 Scale			= glm::vec3(10.0f, 10.0f, 10.0f);
 
@@ -707,24 +707,20 @@ void ComponentsWindowRenderHandler::ShowEditGizmo(Camera* EngineCamera, int View
 
 		if (ImGuizmo::IsUsing())
 		{
-			std::cout << "Using" << "\n";
 			// Change the properties, Skew and perspective
 			// @FIX: We dont need skew or perspective. Perhaps use a float store or something? (Just get rid of it)
-			
 
 			ImGuizmo::DecomposeMatrixToComponents(glm::value_ptr(ModelMatrix), &this->ObjectTranslation.x, &this->ObjectRotation.x, &this->ObjectScale.x); // This was and should not produce garbage values if one tool is being used in opposition to the other.#
 			this->NewWorkspace.SetPosition(this->SelectedIndex, this->ObjectTranslation);
 
-			//if (glm::decompose(ModelMatrix, this->ObjectScale, this->ObjectRotation, this->ObjectTranslation, Skew, Perspective))
-			//{
-			//	//if (this->ObjectScale.x <= 0.1 || this->ObjectScale.y <= 0.1 || this->ObjectScale.z <= 0.1) { return; }
+			if (glm::decompose(ModelMatrix, this->ObjectScale, this->ObjectRotation, this->ObjectTranslation, Skew, Perspective))
+			{
+				if (this->ObjectScale.x <= 0.1 || this->ObjectScale.y <= 0.1 || this->ObjectScale.z <= 0.1) { return; }
 
-			//	std::cout << "LOL" << this->ObjectTranslation.x << "," << this->ObjectTranslation.y << "," << this->ObjectTranslation.z << "\n";
-
-			//	this->NewWorkspace.SetPosition(this->SelectedIndex, this->ObjectTranslation); // Moved the values of Translation, Rotation and Scale,
-			//	this->NewWorkspace.SetRotation(this->SelectedIndex, this->ObjectRotation);
-			//	this->NewWorkspace.SetScale(this->SelectedIndex, this->ObjectScale);
-			//}
+				this->NewWorkspace.SetPosition(this->SelectedIndex, this->ObjectTranslation); // Moved the values of Translation, Rotation and Scale,
+				this->NewWorkspace.SetRotation(this->SelectedIndex, this->ObjectRotation);
+				this->NewWorkspace.SetScale(this->SelectedIndex, this->ObjectScale);
+			}
 		}
 	}
 }
@@ -840,10 +836,10 @@ void ComponentsWindowRenderHandler::DrawFileImporter(void)
 		ImGui::Text("Please choose what mesh file you would like to import.");
 		ImGui::Separator();		
 
-		if (ImGuiUtilites::ButtonGradient("\xef\x95\xb4  Import .OBJ", ImVec2(160.0f, 25.0f), ImVec4(0.0f, 0.0f, 0.0f, 0.0f), this->DefaultButtonHovered, this->DefaultButtonActive, this->DefaultButtonNormal)) { ImportDestination = this->PromptFileImport("Wavefront OBJ\0*.obj\0", ".obj"); }	
+		if (ImGuiUtilites::ButtonGradient("\xef\x95\xb4  Import .OBJ", ImVec2(160.0f, 25.0f), ImVec4(0.0f, 0.0f, 0.0f, 0.0f), this->DefaultButtonHovered, this->DefaultButtonActive, this->DefaultButtonNormal))  { ImportDestination = this->PromptFileImport("Wavefront OBJ\0*.obj\0", ".obj"); }	
 		if (ImGuiUtilites::ButtonGradient("\xef\x95\xb4  Import .GLTF", ImVec2(160.0f, 25.0f), ImVec4(0.0f, 0.0f, 0.0f, 0.0f), this->DefaultButtonHovered, this->DefaultButtonActive, this->DefaultButtonNormal)) { ImportDestination = this->PromptFileImport("Khronos GLTF\0*.gltf\0", ".gltf"); }
-		if (ImGuiUtilites::ButtonGradient("\xef\x95\xb4  Import .FBX", ImVec2(160.0f, 25.0f), ImVec4(0.0f, 0.0f, 0.0f, 0.0f), this->DefaultButtonHovered, this->DefaultButtonActive, this->DefaultButtonNormal)) { ImportDestination = this->PromptFileImport("Autodesk FBX\0*.fbx\0", ".fbx"); }
-		if (ImGuiUtilites::ButtonGradient("\xef\x95\xb4  Import .FMD", ImVec2(160.0f, 25.0f), ImVec4(0.0f, 0.0f, 0.0f, 0.0f), this->DefaultButtonHovered, this->DefaultButtonActive, this->DefaultButtonNormal)) { ImportDestination = this->PromptFileImport("Fusion Model Data\0*.fmd\0", ".fmd"); }
+		if (ImGuiUtilites::ButtonGradient("\xef\x95\xb4  Import .FBX", ImVec2(160.0f, 25.0f), ImVec4(0.0f, 0.0f, 0.0f, 0.0f), this->DefaultButtonHovered, this->DefaultButtonActive, this->DefaultButtonNormal))  { ImportDestination = this->PromptFileImport("Autodesk FBX\0*.fbx\0", ".fbx"); }
+		if (ImGuiUtilites::ButtonGradient("\xef\x95\xb4  Import .FMD", ImVec2(160.0f, 25.0f), ImVec4(0.0f, 0.0f, 0.0f, 0.0f), this->DefaultButtonHovered, this->DefaultButtonActive, this->DefaultButtonNormal))  { ImportDestination = this->PromptFileImport("Fusion Model Data\0*.fmd\0", ".fmd"); }
 
 		//We can draw the image to the side as a preview. Otherwise we just generate a default thumbnail.
 		ImGui::SetCursorPos(ImVec2(200.0f, 50.0f));
@@ -1106,7 +1102,7 @@ void ComponentsWindowRenderHandler::DrawDropdownMenu(std::vector<ModelObjectProp
 				if (DropdownContents[Index].LabelName == "Skybox") {}
 				else if (DropdownContents[Index].LabelName == "Sun") {}
 				else if (DropdownContents[Index].LabelName == "Camera") {}
-				else {}
+				else { this->LocalWorkspacePropertiesData.ModelProperties = DropdownContents[Index]; }
 
 				// @TODO: Again another hardcoded system. Maybe just edit this so its automatic?
 				if (DropdownContents[Index].LabelPrefix == ICON_FA_SCROLL)
@@ -1176,6 +1172,15 @@ void ComponentsWindowRenderHandler::RenderScripts(void)
 	}
 }
 
+void ComponentsWindowRenderHandler::DrawPropertiesWindow(void)
+{
+	if (this->LocalWorkspacePropertiesData.ModelProperties.ObjectDataType == DATATYPE_BLOCK)
+	{
+		this->PropertiesData.ModelProperties = this->LocalWorkspacePropertiesData.ModelProperties;
+		this->PropertiesObject.DrawGeometryProperties(this->PropertiesData.ModelProperties);
+	}
+}
+
 void ComponentsWindowRenderHandler::DrawComponentWindow(GLFWwindow* EngineWindow, Camera* EngineCamera,Shader* EngineShader,unsigned int FrameBuffer)
 {
 	const float ToolbarHeight	= 40.0f;
@@ -1212,6 +1217,7 @@ void ComponentsWindowRenderHandler::DrawComponentWindow(GLFWwindow* EngineWindow
 
 	if (Console::GridViewEnable) { this->CurrentGridEditor.DrawGrids(EngineWindow); }
 
+	this->DrawPropertiesWindow();
 	this->FeedbackMenuSystem();
 	this->DrawFileImporter();
 	this->DrawAddComponentsMenu(EngineCamera,EngineShader);

@@ -1,4 +1,5 @@
 #include "EditorMain.h"
+#include <stdio.h>
 
 EditorMain::EditorMain(void)
 {
@@ -212,95 +213,41 @@ void EditorMain::SelectObjectFromWorld(ImVec2 ViewportCursorPosition)
     ImVec2 ViewportItemRectMin      = this->NewSessionManager.GetEditorToolbar().ReturnViewportRectMin();
     ImVec2 ViewportItemRectSize     = this->NewSessionManager.GetEditorToolbar().ReturnViewportRectSize();
 
+    ImVec2 ViewportMin  = this->NewSessionManager.GetEditorToolbar().ReturnViewportLocalScreenPosition(); // This is the viewport system, an updated code system for selection
+    ImVec2 ViewportSize = this->NewSessionManager.GetEditorToolbar().ReturnRegionContentAvail();
+
     // Check if the mouse position is within bounds from the viewport system. Ignores if out of bounds.
     if (CurrentMousePosition.x > ViewportContentRegion.x || CurrentMousePosition.y > ViewportContentRegion.y)   { return; }
     if (CurrentMousePosition.x < ViewportContentCorner.x || CurrentMousePosition.y < ViewportContentCorner.y)   { return; } // Do the same for the region the first statement cannot touch.
 
     //Transfer viewport (ImGui) coordinates into Normalised Device Coordinates (NDC)
-    float MouseX = (2.0f * (CurrentMousePosition.x - ViewportItemRectMin.x)) / ViewportItemRectSize.x - 1.0f;
-    float MouseY = 1.0f - (2.0f * (CurrentMousePosition.y - ViewportItemRectMin.y)) / ViewportItemRectSize.y;
-    float MouseZ = 1.0f;
-
-    glm::mat4 Projection =
-        NewCamera.ReturnProjectionMatrix();
-
-    glm::mat4 View =
-        NewCamera.ReturnViewMatrix();
-
-    glm::mat4 InverseViewProjection =
-        glm::inverse(Projection * View);
+    ImVec2 Mouse = ImGui::GetMousePos();
 
 
-    // Near point
-    glm::vec4 NearPoint =
-        InverseViewProjection *
-        glm::vec4(MouseX, MouseY, -1.0f, 1.0f);
+    float MouseX = ((Mouse.x - ViewportMin.x) / ViewportSize.x) * 2.0f - 1.0f;
+    float MouseY = 1.0f - ((Mouse.y - ViewportMin.y) / ViewportSize.y) * 2.0f;
+
+    const float NearZ = -1.0f;
+    const float FarZ = 1.0f;
+
+    glm::mat4 InverseVP = glm::inverse(NewCamera.ReturnProjectionMatrix() * NewCamera.ReturnViewMatrix());
+    glm::vec4 NearPoint = InverseVP * glm::vec4(MouseX, MouseY, NearZ, 1.0f);
+    glm::vec4 FarPoint  = InverseVP * glm::vec4(MouseX, MouseY, FarZ, 1.0f);
 
     NearPoint /= NearPoint.w;
-
-
-    // Far point
-    glm::vec4 FarPoint =
-        InverseViewProjection *
-        glm::vec4(MouseX, MouseY, 1.0f, 1.0f);
-
     FarPoint /= FarPoint.w;
 
-
-    // ------------------------------------------------------------
-    // World ray
-    // ------------------------------------------------------------#
-
-    std::cout
-        << "Mouse NDC: "
-        << MouseX << ", "
-        << MouseY
-        << "\n";
-
-    std::cout
-        << "Near: "
-        << NearPoint.x << ", "
-        << NearPoint.y << ", "
-        << NearPoint.z
-        << "\n";
-
-    std::cout
-        << "Far: "
-        << FarPoint.x << ", "
-        << FarPoint.y << ", "
-        << FarPoint.z
-        << "\n";
-
-    std::cout
-        << "Ray: "
-        << RayDirection.x << ", "
-        << RayDirection.y << ", "
-        << RayDirection.z
-        << "\n";
-
-    glm::vec3 RayOrigin =
-        glm::vec3(NearPoint);
-
-    glm::vec3 RayDirection =
-        glm::normalize(
-            glm::vec3(FarPoint) -
-            glm::vec3(NearPoint)
-        );
-
-
-    // Store it
-    this->RayOrigin = RayOrigin;
-    this->RayDirection = RayDirection;
+    this->RayOrigin = NearPoint;
+    this->RayDirection = FarPoint-NearPoint;
 
     float ClosestValue  = FLT_MAX;
     int Selected        = -1;
 
+
     for (int Index = 0; Index < this->CurrentGeometryData.size(); Index++)
     {
-        std::cout << "Position Index " << Index << ": " << this->CurrentGeometryData[Index].Translation.x << "," << this->CurrentGeometryData[Index].Translation.y << "," << this->CurrentGeometryData[Index].Translation.z << "\n";
-
         float T;
-        GeometryData& CurrentObject = this->CurrentGeometryData[Index];
+        const GeometryData& CurrentObject  = this->CurrentGeometryData[Index];
         glm::mat4 ModelMatrix       = CurrentObject.TranslationMatrix * CurrentObject.RotationMatrix * CurrentObject.ScaleMatrix;
         glm::mat4 InverseModel      = glm::inverse(ModelMatrix);
 
@@ -312,9 +259,6 @@ void EditorMain::SelectObjectFromWorld(ImVec2 ViewportCursorPosition)
 
         GlobalBoundMin = LocalBoundingMin;
         GlobalBoundMax = LocalBoundingMax;
-
-        std::cout << LocalBoundingMin.x << LocalBoundingMin.y << LocalBoundingMin.z << "\n";
-        std::cout << LocalBoundingMax.x << LocalBoundingMax.y << LocalBoundingMax.z << "\n";
 
         if (EditorUtilites::RayIntersectsAABB(this->RayOrigin, this->RayDirection, LocalBoundingMin, LocalBoundingMax, T))
         {
@@ -412,8 +356,13 @@ void EditorMain::RenderEngine(void)
         this->SpecialKeyFunction();
         this->SelectObjectFromWorld(this->NewSessionManager.GetEditorToolbar().ReturnPositionViewport());
 
-        this->DrawDebugBoxes(this->NewSessionManager.GetComponents().EngineCamera.ReturnProjectionMatrix(), this->NewSessionManager.GetComponents().EngineCamera.ReturnViewMatrix(), GlobalBoundMin, GlobalBoundMax);
-        this->DebugSelectionLine();
+        if (std::get<bool>(Commands::GetFromRegister("editordebug")))
+        {
+            // Only activate debug systems if the debug flag is active
+            // Draw the selection systems to debug
+            this->DrawDebugBoxes(this->NewSessionManager.GetComponents().EngineCamera.ReturnProjectionMatrix(), this->NewSessionManager.GetComponents().EngineCamera.ReturnViewMatrix(), GlobalBoundMin, GlobalBoundMax);
+            this->DebugSelectionLine();
+        }
 
         this->NewSessionManager.UnbindFrameBuffer();
         this->NewSessionManager.GetEditorToolbar().DrawComponentWindow(this->NewSessionManager.ReturnEngineWindow(), &this->NewSessionManager.GetComponents().EngineCamera, &this->NewSessionManager.GetShaders().DebugShader,this->NewSessionManager.GetFrameBuffer().TextureIdentifer);

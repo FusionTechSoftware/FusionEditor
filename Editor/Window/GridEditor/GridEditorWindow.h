@@ -8,7 +8,6 @@
 
 #include "../../../../Resources/GLFW/glfw3.h"
 
-#define GRID_STEP 32.0f
 #define CLOSE_DISTANCE 32.0f * 0.5f
 
 enum ViewMode

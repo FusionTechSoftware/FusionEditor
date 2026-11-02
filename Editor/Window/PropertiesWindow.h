@@ -30,6 +30,7 @@ enum InterfaceDataType
 
 struct SkyboxObjectProperties
 {
+	bool									ObjectActive = false;
 	bool									ChangeSkyboxValue;
 	int										ChangeSkyboxIndex;
 
@@ -46,10 +47,11 @@ struct ModelObjectProperties
 	bool				Visible = true;
 	bool				UseColour = true;
 	bool				PhysicsLocked = true;
+	bool				ObjectActive = false;
 
 	std::string			LabelName;
 	std::string			LabelPrefix;
-	InterfaceDataType	ObjectDataType;
+	InterfaceDataType	ObjectDataType = DATATYPE_NULL;
 
 	glm::vec3			Translate;
 	glm::quat			Rotation;

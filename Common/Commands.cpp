@@ -23,9 +23,12 @@ std::vector<Register> Commands::RegisterList = {
     {"world",           "WORLDEMPTY",   VALUE_UNLOCKED, "Datapack world directory"},
     {"bsp",             "Test.bsp",     VALUE_UNLOCKED, "BSP file"},
     {"location",        "Textures",     VALUE_UNLOCKED, "Texture location"},
+    {"editordebug",     false,          VALUE_UNLOCKED, "Debug system for editor selection."},
 
     {"editorfullscreen", true,          VALUE_UNLOCKED, "Is the editor full screen?"},
-    {"changeskybox",    false,          VALUE_UNLOCKED, "Enable skybox editing"}
+    {"changeskybox",    false,          VALUE_UNLOCKED, "Enable skybox editing"},
+
+    {"IsCursorOnSelector", false,       VALUE_UNLOCKED, "Is the cursor over the selection arrow."}
 };
 
 std::map<std::string,unsigned int> GLMap =  {

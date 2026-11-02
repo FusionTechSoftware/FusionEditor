@@ -24,6 +24,8 @@ class BoundsRenderer
 	public:
 									BoundsRenderer(void);
 		void						CreateBoundingBox(Shader* NewBoundShader, const glm::vec3& MinimumBounds, const glm::vec3& MaximumBounds, const glm::vec3& Position, const glm::quat& Rotation, const glm::vec3& Scale);
+		void						UpdateGeometryMatrixIndexed(const glm::mat4& Translation, const glm::mat4& Rotation, const glm::mat4& Scale, int Index);
+		void						UpdateBoundingBoxIndexed(const glm::vec3& MinimumBounds, const glm::vec3& MaximumBounds, int Index);
 		void						DrawBoundingBox(const glm::mat4& Projection, const glm::mat4& View);
 		void						DrawBoundingBoxIndexed(const glm::mat4& Projection, const glm::mat4& View, int Index);
 		void						DestroyBoundRender(int Index);

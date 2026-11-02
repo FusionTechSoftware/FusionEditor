@@ -3,6 +3,11 @@
 
 #include <iostream>
 
+float GRID_STEP = 32.0f;
+
+// The unit of measurement for this grid system would be based upon the size of the user.
+// Since the user size is ~10 vector units for each side, we can assign each square as being around 50 vector units 
+
 GridEditor::GridEditor(void) 
 {
 	this->LastPressedKey	= 0.0;
@@ -120,6 +125,7 @@ void GridEditor::DrawGrids(GLFWwindow* EngineWindow)
 
 	ImGuiUtilites::BeginGradient("GridView",{ IM_COL32(40, 40, 40, 255), IM_COL32(20, 20, 20, 255) });
 
+
 	static ImVector<glm::vec3> Point3D;
 	static ImVec2 Scrolling;
 	static ViewMode CurrentViewMode = VIEW_TOP;
@@ -153,6 +159,17 @@ void GridEditor::DrawGrids(GLFWwindow* EngineWindow)
 
 	// Add a space where we can interact with the canvas. Click, drag ect.
 	ImGui::InvisibleButton("CanvasSpace", CanvasSize, ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonRight);
+
+	if (ImGui::IsItemHovered() &&
+		ImGui::GetIO().MouseWheel != 0.0f)
+	{
+		GRID_STEP *= ImGui::GetIO().MouseWheel > 0.0f
+			? 1.1f
+			: 0.9f;
+
+		GRID_STEP = ImClamp(GRID_STEP, 8.0f, 128.0f);
+	}
+
 
 	const bool WindowHovered	= ImGui::IsItemHovered();
 	const bool WindowActive		= ImGui::IsItemActive();
@@ -232,11 +249,31 @@ void GridEditor::DrawGrids(GLFWwindow* EngineWindow)
 	for (float X = fmodf(Scrolling.x, GRID_STEP); X < CanvasSize.x; X += GRID_STEP)
 	{
 		CurrentDrawList->AddLine(ImVec2(CanvasPosition.x + X, CanvasPosition.y), ImVec2(CanvasPosition.x + X, CanvasEnd.y), IM_COL32(100, 500, 100, 60));
+
+		float WorldX = (CanvasPosition.x + X - Origin.x);
+		int GridX = (int)roundf(WorldX / GRID_STEP);
+
+		char Label[32];
+		snprintf(Label, sizeof(Label), "%d", GridX);
+
+		CurrentDrawList->AddText(ImVec2(CanvasPosition.x + X + 3.0f, Origin.y + 4.0f), IM_COL32(200, 200, 200, 180), Label);
 	}
+
 	for (float Y = fmodf(Scrolling.y, GRID_STEP); Y < CanvasSize.y; Y += GRID_STEP)
 	{
 		CurrentDrawList->AddLine(ImVec2(CanvasPosition.x, CanvasPosition.y + Y), ImVec2(CanvasEnd.x, CanvasPosition.y + Y), IM_COL32(100, 500, 100, 60));
+
+		float WorldY = (CanvasPosition.y + Y - Origin.y);
+		int GridY = (int)roundf(WorldY / GRID_STEP);
+
+		char Label[32];
+		snprintf(Label, sizeof(Label), "%d", GridY);
+
+		CurrentDrawList->AddText(ImVec2(Origin.x + 4.0, CanvasPosition.y + Y + 3.0f), IM_COL32(200, 200, 200, 180), Label);
 	}
+
+	CurrentDrawList->AddLine(ImVec2(CanvasPosition.x, Origin.y), ImVec2(CanvasEnd.x, Origin.y), IM_COL32(255, 255, 255, 120));
+	CurrentDrawList->AddLine(ImVec2(Origin.x, CanvasPosition.y), ImVec2(Origin.x, CanvasEnd.y), IM_COL32(255, 255, 255, 120));
 
 	CurrentDrawList->PushClipRect(CanvasPosition, CanvasEnd, true);
 
@@ -289,40 +326,40 @@ void GridEditor::DrawGrids(GLFWwindow* EngineWindow)
 
 	// Draw all the geometry
 	// @TODO: Maybe make this function seperate since we can use this for all items within the world space.
-	for (const GridFaceSector& CurrentSector : this->GridSectors)
-	{
-		for (size_t Index = 0; Index < CurrentSector.Indices.size(); Index+=3)
-		{
-			ImVec2 Point0 = this->WorldToGridSpace(CurrentSector.Vertices[CurrentSector.Indices[Index]], CurrentViewMode);
-			ImVec2 Point1 = this->WorldToGridSpace(CurrentSector.Vertices[CurrentSector.Indices[Index + 1]], CurrentViewMode);
-			ImVec2 Point2 = this->WorldToGridSpace(CurrentSector.Vertices[CurrentSector.Indices[Index + 2]], CurrentViewMode);
-			
-			CurrentDrawList->AddTriangleFilled(Origin + Point0, Origin + Point1, Origin + Point2, IM_COL32(60, 60, 60, 255));
-		}
+	//for (const GridFaceSector& CurrentSector : this->GridSectors)
+	//{
+	//	for (size_t Index = 0; Index < CurrentSector.Indices.size(); Index+=3)
+	//	{
+	//		ImVec2 Point0 = this->WorldToGridSpace(CurrentSector.Vertices[CurrentSector.Indices[Index]], CurrentViewMode);
+	//		ImVec2 Point1 = this->WorldToGridSpace(CurrentSector.Vertices[CurrentSector.Indices[Index + 1]], CurrentViewMode);
+	//		ImVec2 Point2 = this->WorldToGridSpace(CurrentSector.Vertices[CurrentSector.Indices[Index + 2]], CurrentViewMode);
+	//		
+	//		CurrentDrawList->AddTriangleFilled(Origin + Point0, Origin + Point1, Origin + Point2, IM_COL32(60, 60, 60, 255));
+	//	}
 
-		for (size_t IndexA = 0; IndexA < CurrentSector.Vertices.size(); IndexA++)
-		{
-			for (size_t IndexB = IndexA + 1; IndexB < CurrentSector.Vertices.size(); IndexB++)
-			{
-				ImVec2 Point0 = this->WorldToGridSpace(CurrentSector.Vertices[IndexA], CurrentViewMode);
-				ImVec2 Point1 = this->WorldToGridSpace(CurrentSector.Vertices[IndexB], CurrentViewMode);
+	//	for (size_t IndexA = 0; IndexA < CurrentSector.Vertices.size(); IndexA++)
+	//	{
+	//		for (size_t IndexB = IndexA + 1; IndexB < CurrentSector.Vertices.size(); IndexB++)
+	//		{
+	//			ImVec2 Point0 = this->WorldToGridSpace(CurrentSector.Vertices[IndexA], CurrentViewMode);
+	//			ImVec2 Point1 = this->WorldToGridSpace(CurrentSector.Vertices[IndexB], CurrentViewMode);
 
-				CurrentDrawList->AddLine(Origin + Point0, Origin + Point1, IM_COL32(255, 255, 255, 255), 2.0f);
-			}
-		}
+	//			CurrentDrawList->AddLine(Origin + Point0, Origin + Point1, IM_COL32(255, 255, 255, 255), 2.0f);
+	//		}
+	//	}
 
-		for (size_t Index = 0; Index < CurrentSector.Indices.size(); Index++)
-		{
-			// We would draw the vertex from each of the vertices from the geometry we would have created. This should change
-			// for each axis we switch from
+	//	for (size_t Index = 0; Index < CurrentSector.Indices.size(); Index++)
+	//	{
+	//		// We would draw the vertex from each of the vertices from the geometry we would have created. This should change
+	//		// for each axis we switch from
 
-			// @TODO - Make the vertex editable and dragable when being clicked on.
+	//		// @TODO - Make the vertex editable and dragable when being clicked on.
 
-			ImVec2 CurrentPoint = this->WorldToGridSpace(CurrentSector.Vertices[CurrentSector.Indices[Index]], CurrentViewMode);
-			CurrentDrawList->AddCircleFilled(Origin + CurrentPoint, 5, IM_COL32(60, 255, 60, 255)); // We would need to add towards the origin (camera point)
-		}
+	//		ImVec2 CurrentPoint = this->WorldToGridSpace(CurrentSector.Vertices[CurrentSector.Indices[Index]], CurrentViewMode);
+	//		CurrentDrawList->AddCircleFilled(Origin + CurrentPoint, 5, IM_COL32(60, 255, 60, 255)); // We would need to add towards the origin (camera point)
+	//	}
 
-	}
+	//}
 
 	CurrentDrawList->PopClipRect();
 	ImGui::End();

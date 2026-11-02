@@ -5,7 +5,6 @@ BoundsRenderer::BoundsRenderer(void) {}
 void BoundsRenderer::CreateBoundingBox(Shader* NewBoundShader, const glm::vec3& MinimumBounds, const glm::vec3& MaximumBounds, const glm::vec3& Position, const glm::quat& Rotation, const glm::vec3& Scale)
 {
 	BoundObject NewObject;
-
     std::vector<float> Vertices = {
         MinimumBounds.x,MinimumBounds.y,MinimumBounds.z,
         MaximumBounds.x,MinimumBounds.y,MinimumBounds.z,
@@ -51,6 +50,45 @@ void BoundsRenderer::CreateBoundingBox(Shader* NewBoundShader, const glm::vec3& 
 
     glBindVertexArray(0);
     this->DrawableBounds.push_back(NewObject);
+}
+
+void BoundsRenderer::UpdateBoundingBoxIndexed(const glm::vec3& MinimumBounds, const glm::vec3& MaximumBounds, int Index)
+{
+    std::vector<float> Vertices = {
+        MinimumBounds.x,MinimumBounds.y,MinimumBounds.z,
+        MaximumBounds.x,MinimumBounds.y,MinimumBounds.z,
+        MaximumBounds.x,MaximumBounds.y,MinimumBounds.z,
+        MinimumBounds.x,MaximumBounds.y,MinimumBounds.z,
+        MinimumBounds.x,MinimumBounds.y,MaximumBounds.z,
+        MaximumBounds.x,MinimumBounds.y,MaximumBounds.z,
+        MaximumBounds.x,MaximumBounds.y,MaximumBounds.z,
+        MinimumBounds.x,MaximumBounds.y,MaximumBounds.z
+    };
+
+    std::vector<unsigned int> Indices = {
+        0, 1, 1, 2, 2, 3, 3, 0,
+        4, 5, 5, 6, 6, 7, 7, 4,
+        0, 4, 1, 5, 2, 6, 3, 7
+    };
+
+    unsigned int VertexBuffer = this->DrawableBounds[Index].VertexBuffer;
+    unsigned int IndexBuffer = this->DrawableBounds[Index].ElementBuffer;
+
+    glBindBuffer(GL_ARRAY_BUFFER, VertexBuffer);
+    glBufferSubData(GL_ARRAY_BUFFER, 0, Vertices.size() * sizeof(float), Vertices.data());
+
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, IndexBuffer);
+    glBufferSubData(GL_ELEMENT_ARRAY_BUFFER, 0, Indices.size() * sizeof(unsigned int), Indices.data());
+
+    this->DrawableBounds[Index].Vertices = Vertices;
+    this->DrawableBounds[Index].Indices = Indices;
+}
+
+void BoundsRenderer::UpdateGeometryMatrixIndexed(const glm::mat4& Translation, const glm::mat4& Rotation, const glm::mat4& Scale, int Index)
+{
+    this->DrawableBounds[Index].TranslationMatrix   = Translation;
+    this->DrawableBounds[Index].RotationMatrix      = Rotation;
+    this->DrawableBounds[Index].ScaleMatrix         = Scale;
 }
 
 void BoundsRenderer::DrawBoundingBox(const glm::mat4& Projection, const glm::mat4& View)

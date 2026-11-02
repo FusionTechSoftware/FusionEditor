@@ -107,6 +107,12 @@ struct AssetViewModule
 	std::string		AssetUnicodeImage;
 };
 
+struct EditorPropertiesData
+{
+	ModelObjectProperties	ModelProperties = {};
+	SkyboxObjectProperties	SkyboxProperties = {};
+};
+
 class ComponentsWindowRenderHandler
 {
 	public:
@@ -145,6 +151,7 @@ class ComponentsWindowRenderHandler
 
 	private:
 
+		void									DrawPropertiesWindow(void);
 		void									SpawnScriptInstance(void);
 		void									SpawnCubeInstance(Camera* EngineCamera, Shader* EngineShader);
 		void									RenderScripts(void);
@@ -202,6 +209,10 @@ class ComponentsWindowRenderHandler
 		glm::quat								ObjectRotation;
 		glm::vec3								Skew;
 		glm::vec4								Perspective;
+
+		BaseProperties							PropertiesObject;
+		EditorPropertiesData					PropertiesData;
+		EditorPropertiesData					LocalWorkspacePropertiesData;
 
 		EditorWorkspace							NewWorkspace;
 		InterfaceSearchGroup					NewSearchGroup;
