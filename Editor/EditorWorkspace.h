@@ -6,11 +6,21 @@
 
 #include "../Utilites/EditorUtilites.h"
 
+#define NORMALISED_RENDER_COLOUR_ORANGE glm::vec4((255.0f/255.0f), (165.0f / 255.0f), 0.0f, 1.0f)
+
 enum GeometryShapeType
 {
 	SHAPE_NULL = 0,
 	SHAPE_BLOCK,
 	SHAPE_MESH
+};
+
+enum TextureDataType
+{
+	TEXTURE_INPUT_UNKNOWN = 0,
+	TEXTURE_INPUT_DIFFUSE,
+	TEXTURE_INPUT_NORMAL,
+	TEXTURE_INPUT_SPECTULAR,
 };
 
 struct TextureFileFormat
@@ -68,6 +78,7 @@ class EditorWorkspace
 		void						SetScale(int Index, const glm::vec3& Scale);
 		void						SetVisible(int Index, bool Visible);
 		void						SetPhysicsLocked(int Index, bool PhysicsLocked);
+		void						UpdateTextureFromIndex(const std::string& TextureName, TextureDataType Type, int Index, unsigned int TextureID);
 
 		void						CopyObject(int Index);
 		void						PasteObject(int Index);
@@ -75,7 +86,7 @@ class EditorWorkspace
 		void						UpdateWorldGeometryData(int Index, const glm::mat4& Matrix);
 		void						UpdateVertices(int Index, const std::vector<float>& NewVertices, bool ModifyVertices);
 
-		void						DrawGeometryScene(Shader* DrawableShader, const glm::mat4& Projection, const glm::mat4& View, const glm::vec3& CameraPosition);
+		void						DrawGeometryScene(Shader* DrawableShader, const glm::mat4& Projection, const glm::mat4& View, const glm::vec3& CameraPosition, unsigned int RenderPrimative);
 		void						DestroyBlocks(int Index);
 
 		std::vector<GeometryData>&	GetGeometryList(void);

@@ -165,6 +165,8 @@ class ComponentsWindowRenderHandler
 		void									ModeButton(const char* Icon, InterfaceTooltipValues Mode, const ImVec4& ActiveColor);
 		void									ManageAssetBeingPicked(const std::string& FolderSelectedName, const std::string& ItemName);
 		void									FeedbackMenuSystem(void);
+		void									DrawTextureChoice(void);
+		void									UpdateTextureRenderType(TextureDataType CurrentTextureType);
 		int										GetScriptIndexFromName(const std::string& ItemName);
 		ScriptContainer							GetScriptFromName(const std::string& ItemName);
 
@@ -172,17 +174,22 @@ class ComponentsWindowRenderHandler
 		unsigned int							SpawnID;
 		unsigned int							ThumbnailID;
 		unsigned int							CodeID;
+		unsigned int							ObjectTextureID;
 
 		int										InstanceIndex;
 		int										ScriptInstanceIndex;
 		bool									IsFileImporterOpen;
 		bool									FeedbackToggle;
+		bool									TexturePromptToggle;
 		ImVec2									ViewportSafeSpace;
 		ImVec2									CurrentViewportSize;
 		ImVec2									CurrentLocalScreenPosition;
 		ImVec2									CurrentViewportPosition;
 		ImVec2									CurrentViewportRectMin;
 		ImVec2									CurrentViewportRectSize;
+
+		std::string								ObjectTextureName;
+		TextureDataType							ObjectType;
 
 		std::string								PromptFileImport(const char* Filter, const char* FileName);
 		std::string								StatusToMessage(void);

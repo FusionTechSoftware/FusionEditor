@@ -350,7 +350,20 @@ void EditorMain::RenderEngine(void)
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
         glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
 
-        this->NewSessionManager.GetEditorToolbar().ReturnEditorWorkspaceObject().DrawGeometryScene(&this->NewSessionManager.GetShaders().EntityShader, this->NewSessionManager.GetComponents().EngineCamera.ReturnProjectionMatrix(), this->NewSessionManager.GetComponents().EngineCamera.ReturnViewMatrix(), this->NewSessionManager.GetComponents().EngineCamera.ReturnCameraPosition());
+        this->NewSessionManager.GetEditorToolbar().ReturnEditorWorkspaceObject().DrawGeometryScene(
+            &this->NewSessionManager.GetShaders().EntityShader, 
+            this->NewSessionManager.GetComponents().EngineCamera.ReturnProjectionMatrix(), 
+            this->NewSessionManager.GetComponents().EngineCamera.ReturnViewMatrix(), 
+            this->NewSessionManager.GetComponents().EngineCamera.ReturnCameraPosition(),
+            GL_TRIANGLES
+        );
+        this->NewSessionManager.GetEditorToolbar().ReturnEditorWorkspaceObject().DrawGeometryScene(
+            &this->NewSessionManager.GetShaders().EntityShader,
+            this->NewSessionManager.GetComponents().EngineCamera.ReturnProjectionMatrix(),
+            this->NewSessionManager.GetComponents().EngineCamera.ReturnViewMatrix(),
+            this->NewSessionManager.GetComponents().EngineCamera.ReturnCameraPosition(),
+            GL_POINTS
+        );
         this->NewSessionManager.RenderEngine();
 
         this->SpecialKeyFunction();

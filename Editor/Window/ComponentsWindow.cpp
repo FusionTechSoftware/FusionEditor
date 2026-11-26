@@ -20,9 +20,13 @@ ComponentsWindowRenderHandler::ComponentsWindowRenderHandler(void)
 	this->CurrentToolValue		= VALUE_POINTER;
 	this->FeedbackToggle		= false;
 	this->IsFileImporterOpen	= false;
+	this->TexturePromptToggle	= false;
 	this->SelectedIndex			= -1;
 	this->ScriptInstanceIndex	= 0;
 	this->InstanceIndex			= 0;
+	this->ObjectTextureID		= -1;
+	this->ObjectTextureName		= "";
+	this->ObjectType			= TEXTURE_INPUT_UNKNOWN;
 }
 
 std::string ComponentsWindowRenderHandler::StatusToMessage(void)
@@ -445,7 +449,7 @@ void ComponentsWindowRenderHandler::SpawnCubeInstance(Camera* EngineCamera,Shade
 
 	this->ObjectProperties.push_back(NewObject);
 	this->CurrentGridEditor.SubmitWorldGeometry(EditorUtilites::GroupVector3(CubeVertices), CubeIndices);
-	this->NewWorkspace.CreateGeometryData(EngineShader, CubeVertices, CubeIndices, Translation, Rotation, Scale, "", SHAPE_BLOCK, -1);
+	this->NewWorkspace.CreateGeometryData(EngineShader, CubeVertices, CubeIndices, Translation, Rotation, Scale, "", SHAPE_BLOCK, this->ObjectTextureID); // Now we can load the texture into the object when selected. 
 
 	this->InstanceIndex++;
 }
@@ -897,13 +901,51 @@ void ComponentsWindowRenderHandler::OpenScriptsInstance(const std::string& ItemN
 	}
 }
 
+void ComponentsWindowRenderHandler::UpdateTextureRenderType(TextureDataType CurrentTextureType)
+{
+	this->ObjectType = CurrentTextureType;
+	this->NewWorkspace.UpdateTextureFromIndex(this->ObjectTextureName, this->ObjectType, this->SelectedIndex, this->ObjectTextureID); // For some reason i will put the texture render system here.
+}
+
 void ComponentsWindowRenderHandler::ManageAssetBeingPicked(const std::string& FolderSelectedName,const std::string& ItemName)
 {
-	if (FolderSelectedName == this->GroupFolders[0])		{} //Texture
+	if (FolderSelectedName == this->GroupFolders[0])		{ this->ObjectTextureName = ItemName; this->TexturePromptToggle = true;; } //Texture
 	else if (FolderSelectedName == this->GroupFolders[1])	{} //Skybox
 	else if (FolderSelectedName == this->GroupFolders[2])	{} //Model
 	else if (FolderSelectedName == this->GroupFolders[3])	{ this->OpenScriptsInstance(ItemName); } //Shader
 	else													{ Console::SysPrint("ComponentsWindowRenderHandler::ManageAssetBeingPicked got invalid folder name.", 3); }
+}
+
+void ComponentsWindowRenderHandler::DrawTextureChoice(void)
+{
+	if (!this->TexturePromptToggle) { return; } // If not active then return. Dont do anything
+	if (this->SelectedIndex == -1) { return; } // If there is no object then dont get the window up.
+
+	ImGui::SetNextWindowSize(ImVec2(250.0f, 150.0f));
+	ImGuiUtilites::BeginGradient("Choose Texture Type", this->DefaultButtonHovered);
+
+	this->ObjectTextureID = this->TextureGroup[this->ObjectTextureName].AssetImage; 
+
+	// Choose the texture type.
+	if (ImGuiUtilites::ButtonGradient("Submit as Diffuse Texture", ImVec2(230.0f, 20.0f), ImVec4(0.0f, 0.0f, 0.0f, 120.0f),(this->GreenShinyButtonActive),(this->GreenShinyButtonActive),(this->GreenShinyButtonActive)))
+	{
+		this->UpdateTextureRenderType(TEXTURE_INPUT_DIFFUSE);
+		this->TexturePromptToggle = false;
+	}
+	ImGui::NewLine();
+	if (ImGuiUtilites::ButtonGradient("Submit as Normal Texture", ImVec2(230.0f, 20.0f), ImVec4(0.0f, 0.0f, 0.0f, 120.0f), (this->GreenShinyButtonActive), (this->GreenShinyButtonActive), (this->GreenShinyButtonActive)))
+	{
+		this->UpdateTextureRenderType(TEXTURE_INPUT_NORMAL);
+		this->TexturePromptToggle = false;
+	}
+	ImGui::NewLine();
+	if (ImGuiUtilites::ButtonGradient("Submit as Specular Texture", ImVec2(230.0f, 20.0f), ImVec4(0.0f, 0.0f, 0.0f, 120.0f), (this->GreenShinyButtonActive), (this->GreenShinyButtonActive), (this->GreenShinyButtonActive)))
+	{
+		this->UpdateTextureRenderType(TEXTURE_INPUT_SPECTULAR);
+		this->TexturePromptToggle = false;
+	}
+
+	ImGui::End();
 }
 
 void ComponentsWindowRenderHandler::DrawTextureViewer(void)
@@ -1224,6 +1266,7 @@ void ComponentsWindowRenderHandler::DrawComponentWindow(GLFWwindow* EngineWindow
 	this->RenderScripts();
 	this->DrawTextureViewer();
 	this->DrawRenderSceneWindow(EngineWindow,EngineCamera,{FrameBuffer,static_cast<int>(CurrentViewport->Size.x),static_cast<int>(CurrentViewport->Size.y),"MyScene"});
+	this->DrawTextureChoice();
 
 	ImGui::End();
 	ImGui::Render();

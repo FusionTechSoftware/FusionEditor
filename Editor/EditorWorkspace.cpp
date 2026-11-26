@@ -130,6 +130,32 @@ void EditorWorkspace::SetSelectedIndex(int Index)
 	this->GivenSelectedIndex = Index;
 }
 
+void EditorWorkspace::UpdateTextureFromIndex(const std::string& TextureName, TextureDataType Type, int Index, unsigned int TextureID)
+{
+	if (TextureName == "" || TextureID == -1 || Index == -1) { return; }
+
+	// Update both texture and id just in case one or the other or both is needed to be used.
+	if (Type == TEXTURE_INPUT_DIFFUSE)
+	{
+		this->DrawableGeometry[Index].GeometryTextureFormat.DiffuseID = TextureID;
+		this->DrawableGeometry[Index].GeometryTextureFormat.DiffuseTexture = TextureName;
+	}
+	else if (Type == TEXTURE_INPUT_NORMAL)
+	{
+		this->DrawableGeometry[Index].GeometryTextureFormat.NormalID = TextureID;
+		this->DrawableGeometry[Index].GeometryTextureFormat.NormalTexture = TextureName;
+	}
+	else if (Type == TEXTURE_INPUT_SPECTULAR)
+	{
+		this->DrawableGeometry[Index].GeometryTextureFormat.SpecularID = TextureID;
+		this->DrawableGeometry[Index].GeometryTextureFormat.SpecularTexture = TextureName;
+	}
+	else
+	{
+		Console::SysPrint("Unknown texture mode given. Cannot assign texture for object.", 3);
+	}
+}
+
 void EditorWorkspace::SetGeometryData(Shader* BoundShader, GeometryData NewGeometryData)
 {
 	NewGeometryData.WorldPositions = EditorUtilites::GetWorldPointsFromMatrix(NewGeometryData.Vertices, NewGeometryData.TranslationMatrix * NewGeometryData.RotationMatrix * NewGeometryData.ScaleMatrix);
@@ -189,8 +215,10 @@ void EditorWorkspace::CreateGeometryData(Shader* BoundShader, const std::vector<
 	this->SetGeometryData(BoundShader, NewGeometryData);
 }
 
-void EditorWorkspace::DrawGeometryScene(Shader* DrawableShader, const glm::mat4& Projection, const glm::mat4& View,const glm::vec3& CameraPosition)
+void EditorWorkspace::DrawGeometryScene(Shader* DrawableShader, const glm::mat4& Projection, const glm::mat4& View,const glm::vec3& CameraPosition,unsigned int RenderPrimative)
 {
+	// 26/11/26 - Created primatives to change modes between vertex point rendering, good for user interface telling and normal rendering.
+
 	for (int Index = 0; Index < this->DrawableGeometry.size(); Index++)
 	{
 		this->BoundDrawingSystem.UpdateGeometryMatrixIndexed(
@@ -201,7 +229,8 @@ void EditorWorkspace::DrawGeometryScene(Shader* DrawableShader, const glm::mat4&
 		);
 
 		glBindVertexArray(this->DrawableGeometry[Index].VertexArray);
-	
+
+		// Only do the needed stuff for triangles. Just ignore the other render primatives (texturing, ect.)
 		if (this->DrawableGeometry[Index].GeometryTextureFormat.DiffuseID != -1)
 		{
 			glActiveTexture(GL_TEXTURE0);
@@ -209,9 +238,9 @@ void EditorWorkspace::DrawGeometryScene(Shader* DrawableShader, const glm::mat4&
 			DrawableShader->SetInt(0, "Diffuse");
 		}
 
-		if (this->DrawableGeometry[Index].GeometryShapeFormat == SHAPE_MESH)	{glFrontFace(GL_CW);}
-		else																	{glFrontFace(GL_CCW);}
-		
+		if (this->DrawableGeometry[Index].GeometryShapeFormat == SHAPE_MESH)	{ glFrontFace(GL_CW); }
+		else																	{ glFrontFace(GL_CCW); }
+
 		DrawableShader->ActivateShader();
 		DrawableShader->SetMatrix4(Projection, "Projection");
 		DrawableShader->SetMatrix4(View, "View");
@@ -221,15 +250,27 @@ void EditorWorkspace::DrawGeometryScene(Shader* DrawableShader, const glm::mat4&
 		DrawableShader->SetMatrix4(this->DrawableGeometry[Index].RotationMatrix, "Rotation");
 		DrawableShader->SetMatrix4(this->DrawableGeometry[Index].ScaleMatrix, "Scale");
 
-		DrawableShader->SetVector1(1.0f, "IsColour");
 		DrawableShader->SetVector1((this->DrawableGeometry[Index].IsGeometryInWorldPosition ? 1.0f : 0.0f), "WorldSpaceProjection");
-		DrawableShader->SetVector4(glm::vec4(1.0f, 0.0f, 0.0f, 1.0f), "Colour");
+	
+		if (RenderPrimative == GL_TRIANGLES)
+		{
+			DrawableShader->SetVector1(1.0f, "IsColour");
+			DrawableShader->SetVector4(glm::vec4(1.0f, 0.0f, 0.0f, 1.0f), "Colour");
+		}
+		else if (RenderPrimative == GL_POINTS)
+		{
+			glEnable(GL_PROGRAM_POINT_SIZE);
+			glPointSize(8.0f);
 
-		glDrawElements(GL_TRIANGLES, this->DrawableGeometry[Index].Indices.size(), GL_UNSIGNED_INT, 0);
-		glBindVertexArray(0);
+			DrawableShader->SetVector1(0.0f, "IsColour");
+			DrawableShader->SetVector4(NORMALISED_RENDER_COLOUR_ORANGE, "Colour"); // Submit orange colour in normalised form.
+		}
+
+		glDrawElements(RenderPrimative, this->DrawableGeometry[Index].Indices.size(), GL_UNSIGNED_INT, 0);
+		glBindVertexArray(0); // Unbind when done.
 	}
 
-	if (this->GivenSelectedIndex != -1) { this->BoundDrawingSystem.DrawBoundingBoxIndexed(Projection, View, this->GivenSelectedIndex); }
+	if (this->GivenSelectedIndex != -1 && RenderPrimative == GL_TRIANGLES) { this->BoundDrawingSystem.DrawBoundingBoxIndexed(Projection, View, this->GivenSelectedIndex); } // Only render the debug box once! not twice.
 }
 
 void EditorWorkspace::CopyObject(int Index)
